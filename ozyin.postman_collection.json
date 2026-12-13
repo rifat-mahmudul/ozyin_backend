@@ -1,0 +1,176 @@
+{
+  "info": {
+    "name": "OZYIN E-Commerce API",
+    "_postman_id": "d8c4d9f1-61b2-4e28-9f31-101010101010",
+    "description": "Ready-to-import Postman collection for seeding and operating OZYIN (Auth, Settings, Brands, Categories, Products, Orders, Payments, Marketing, Product Views, Expenses & Analytics).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "brandId", "value": "" },
+    { "key": "variantId", "value": "" },
+    { "key": "productViewId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Admin Login (Saves accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res?.data?.accessToken) { pm.collectionVariables.set('accessToken', res.data.accessToken); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@gmail.com\",\n  \"password\": \"YOUR_ADMIN_PASSWORD\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Catalog (Brands, Categories, Products)",
+      "item": [
+        {
+          "name": "Create Brand",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/brands",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Samsung\",\n  \"description\": \"Galaxy smartphones and smart wearables.\",\n  \"logo\": \"https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/thumbnail.webp\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tablets & Wearables\",\n  \"description\": \"Portable tablets and smartwatches.\",\n  \"image\": \"https://cdn.dummyjson.com/product-images/tablets/ipad-mini-2021-starlight/thumbnail.webp\",\n  \"isActive\": true,\n  \"sortOrder\": 4\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Product (with Public Image URL)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Apple iPad Mini Starlight\",\n  \"shortDescription\": \"Compact 8.3-inch Liquid Retina tablet with A15 Bionic.\",\n  \"status\": \"ACTIVE\",\n  \"fulfillmentType\": \"IN_HOUSE\",\n  \"isFeatured\": true,\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"images\": [\n    {\n      \"url\": \"https://cdn.dummyjson.com/product-images/tablets/ipad-mini-2021-starlight/1.webp\",\n      \"altText\": \"Apple iPad Mini Starlight\",\n      \"isPrimary\": true,\n      \"sortOrder\": 0\n    }\n  ],\n  \"variants\": [\n    {\n      \"name\": \"64GB Wi-Fi Starlight\",\n      \"sku\": \"APL-IPDM-64S\",\n      \"price\": 58500,\n      \"compareAtPrice\": 62000,\n      \"costPrice\": 49000,\n      \"isDefault\": true,\n      \"isActive\": true,\n      \"inventory\": { \"quantity\": 15, \"lowStockThreshold\": 4 }\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "List Trending Products (Selling Algorithm)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/trending?limit=12"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Orders, Coupons & Offers",
+      "item": [
+        {
+          "name": "Create Manual Admin Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/orders/admin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Tanvir Ahmed\",\n  \"customerEmail\": \"tanvir.ahmed@OZYIN-demo.com\",\n  \"customerPhone\": \"01711001122\",\n  \"deliveryZone\": \"INSIDE_DHAKA\",\n  \"shippingAddress\": {\n    \"division\": \"Dhaka\",\n    \"district\": \"Dhaka\",\n    \"area\": \"Banani\",\n    \"street\": \"House 24, Road 11, Banani\"\n  },\n  \"paymentMethod\": \"BKASH\",\n  \"markAsPaid\": true,\n  \"customerTransactionRef\": \"BKX9901200\",\n  \"initialStatus\": \"CONFIRMED\",\n  \"items\": [{ \"variantId\": \"{{variantId}}\", \"quantity\": 1 }]\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Coupon",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/coupons",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"EID20\",\n  \"description\": \"Festive 20% discount\",\n  \"discountType\": \"PERCENTAGE\",\n  \"discountValue\": 20,\n  \"maxDiscountAmount\": 2000,\n  \"minOrderAmount\": 3000,\n  \"isActive\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Product Views, Retargeting & Expenses",
+      "item": [
+        {
+          "name": "Track Authenticated Product View",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/products/apple-iphone-13-pro/view",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"postman-demo\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Product Views (Admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/product-views?purchaseStatus=NOT_PURCHASED&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Send Retargeting SMS/Email for Product View",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/product-views/{{productViewId}}/marketing",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channel\": \"BOTH\",\n  \"couponCode\": \"COMEBACK15\",\n  \"customMessage\": \"Your favorite item is back with an extra 15% off today!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Business Expense",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/expenses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Facebook Carousel Campaign\",\n  \"category\": \"MARKETING\",\n  \"amount\": 5000,\n  \"note\": \"Winter ad set\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
