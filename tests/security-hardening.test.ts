@@ -23,6 +23,7 @@ import { OtpDeliveryInput } from "../src/modules/otp/providers/otp-delivery.prov
 import {
   completeLoginWithOtpViaHttp,
   formatCookieJar,
+  isolateCheckoutBaseline,
 } from "./test-isolation.helper.js";
 
 const TEST_EMAIL_SUFFIX = "@sec-test.ozyin.local";
@@ -34,6 +35,7 @@ const TEST_PASSWORD = "StrongPassword123!";
 let server: http.Server;
 let baseUrl: string;
 let sentOtps: OtpDeliveryInput[] = [];
+let restoreBaseline: (() => Promise<void>) | undefined;
 
 const makeEmail = (tag: string): string =>
   `${tag.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}${TEST_EMAIL_SUFFIX}`;
@@ -134,6 +136,7 @@ const createTestVariant = async (tag: string, price = "1200", qty = 10) => {
 
 describe("Security Hardening & Concurrency Regression Suite", () => {
   before(async () => {
+    restoreBaseline = await isolateCheckoutBaseline();
     mock.method(
       otpDeliveryService,
       "sendOtp",
@@ -161,6 +164,9 @@ describe("Security Hardening & Concurrency Regression Suite", () => {
 
   after(async () => {
     await cleanupTestData();
+    if (restoreBaseline) {
+      await restoreBaseline();
+    }
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 

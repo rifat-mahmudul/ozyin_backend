@@ -222,7 +222,7 @@ async function fetchHydratedSnapshot(): Promise<RealtimeNotification[]> {
         type: "NEW_REVIEW",
         severity: "warning",
         title: `Pending ${rev.rating}★ Review`,
-        message: `${rev.user.name} reviewed ${rev.product.name} — awaiting moderation.`,
+        message: `${rev.user.name} reviewed ${rev.product.name} (awaiting moderation).`,
         href: "/admin/reviews",
         createdAt: rev.createdAt.toISOString(),
       });

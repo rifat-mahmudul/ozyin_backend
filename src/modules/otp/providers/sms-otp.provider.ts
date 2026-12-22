@@ -24,7 +24,7 @@ export const createSmsOtpProvider = (): OtpDeliveryProvider => {
 
   return {
     async sendOtp({ destination, otp, purpose, expiresInMinutes }) {
-      const message = `OZYIN ${formatPurposeLabel(purpose)} OTP: ${otp}. Expires in ${expiresInMinutes} min. Do not share.`;
+      const message = `Your OZYIN ${formatPurposeLabel(purpose)} code is ${otp}. Valid for ${expiresInMinutes} min. Please keep this code private.`;
       await smsDeliveryService.sendSms({
         to: destination,
         message,

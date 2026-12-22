@@ -1,6 +1,9 @@
 import { env } from "../../../config/env.config.js";
 import { ApiError } from "../../../utils/ApiError.js";
-import { buildOtpEmailTemplate } from "../../notifications/email-templates.js";
+import {
+  buildOtpEmailTemplate,
+  getBrandLogoAttachments,
+} from "../../notifications/email-templates.js";
 import {
   createSmtpTransporter,
   hasSmtpConfiguration,
@@ -29,6 +32,7 @@ export const createEmailOtpProvider = (): OtpDeliveryProvider => {
           subject,
           text,
           html,
+          attachments: getBrandLogoAttachments(),
         });
       } catch {
         throw new ApiError(503, "Unable to send verification email");

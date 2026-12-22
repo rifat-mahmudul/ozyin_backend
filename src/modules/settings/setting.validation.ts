@@ -39,11 +39,11 @@ export const updateStoreSettingsSchema = z.object({
       .nullable()
       .optional(),
     freeDeliveryThreshold: z
-      .union([z.coerce.number().min(0).max(1000000), z.literal(""), z.null()])
+      .union([z.literal(""), z.null(), z.coerce.number().min(0).max(1000000)])
       .optional()
       .transform((val) => {
         if (val === undefined) return undefined;
-        if (val === "" || val === null) return null;
+        if (val === "" || val === null || Number(val) === 0) return null;
         return Number(val);
       }),
     metaPixelId: z
@@ -71,11 +71,11 @@ export const updateStoreSettingsSchema = z.object({
       ),
     maxOrderQuantity: z.coerce.number().int().min(1).max(1000).optional(),
     maxCodOrderAmount: z
-      .union([z.coerce.number().min(0).max(10000000), z.literal(""), z.null()])
+      .union([z.literal(""), z.null(), z.coerce.number().min(0).max(10000000)])
       .optional()
       .transform((val) => {
         if (val === undefined) return undefined;
-        if (val === "" || val === null) return null;
+        if (val === "" || val === null || Number(val) === 0) return null;
         return Number(val);
       }),
     checkoutOtpChannel: z.enum(OtpChannel).optional(),

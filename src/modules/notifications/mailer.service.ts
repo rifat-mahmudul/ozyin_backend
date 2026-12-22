@@ -7,6 +7,7 @@ import {
   buildOrderConfirmationEmailTemplate,
   buildOrderStatusUpdateEmailTemplate,
   buildProductRetargetingEmailTemplate,
+  getBrandLogoAttachments,
   type OrderEmailPayload,
 } from "./email-templates.js";
 import type { OrderStatus } from "../../generated/prisma/client.js";
@@ -51,6 +52,7 @@ const sendNonCriticalEmail = async (input: {
       subject: input.subject,
       text: input.text,
       html: input.html,
+      attachments: getBrandLogoAttachments(),
     });
     return true;
   } catch (error) {

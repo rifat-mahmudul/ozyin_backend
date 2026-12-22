@@ -24,12 +24,11 @@ export const globalErrorHandler: ErrorRequestHandler = (
     message = error.message;
   } else if (error instanceof ZodError) {
     statusCode = HTTP_STATUS.BAD_REQUEST;
-    message = "Validation failed";
-
     errors = error.issues.map((issue) => ({
       field: issue.path.join("."),
       message: issue.message,
     }));
+    message = error.issues[0]?.message || "Please check your input and try again.";
   } else if (
     error instanceof Prisma.PrismaClientKnownRequestError
   ) {

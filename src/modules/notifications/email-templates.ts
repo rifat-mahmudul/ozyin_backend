@@ -1,4 +1,26 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import type { Attachment } from "nodemailer/lib/mailer/index.js";
 import { OrderStatus, OtpPurpose } from "../../generated/prisma/client.js";
+
+const BRAND_LOGO_CID = "ozyin-brand-logo";
+const BRAND_LOGO_PATH = path.resolve(process.cwd(), "assets/email-logo.png");
+
+export const getBrandLogoAttachments = (): Attachment[] => {
+  if (!existsSync(BRAND_LOGO_PATH)) {
+    return [];
+  }
+  return [
+    {
+      filename: "ozyin-logo.png",
+      path: BRAND_LOGO_PATH,
+      cid: BRAND_LOGO_CID,
+      contentDisposition: "inline",
+    },
+  ];
+};
+
+const hasBrandLogo = (): boolean => existsSync(BRAND_LOGO_PATH);
 
 const escapeHtml = (value: string): string =>
   value
@@ -21,49 +43,58 @@ const renderEmailShell = (options: {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(options.heading)}</title>
   </head>
-  <body style="margin:0;padding:0;background-color:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <body style="margin:0;padding:0;background-color:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#111827;-webkit-font-smoothing:antialiased;">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(options.preheader)}</div>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f5f7;padding:32px 12px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f3f4f6;padding:36px 14px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border:1px solid #e4e7ec;border-radius:16px;overflow:hidden;">
-            <!-- Header Banner -->
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;box-shadow:0 4px 18px rgba(15,23,42,0.05);">
             <tr>
-              <td style="background-color:#0f1115;padding:24px 32px;border-bottom:3px solid #fa5100;">
+              <td style="height:4px;background-color:#fa5100;font-size:0;line-height:0;">&nbsp;</td>
+            </tr>
+            <tr>
+              <td style="padding:26px 32px 20px;border-bottom:1px solid #f1f5f9;">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                   <tr>
-                    <td>
-                      <span style="display:inline-block;background-color:#fa5100;color:#ffffff;font-weight:800;font-size:18px;letter-spacing:1.5px;padding:6px 14px;border-radius:8px;">OZYIN</span>
+                    <td valign="middle">
+                      ${
+                        hasBrandLogo()
+                          ? `<img src="cid:${BRAND_LOGO_CID}" alt="OZYIN" height="32" style="height:32px;width:auto;display:block;border:0;" />`
+                          : `<span style="display:inline-block;color:#111827;font-weight:800;font-size:24px;letter-spacing:1.2px;">OZY<span style="color:#fa5100;">IN</span></span>`
+                      }
                     </td>
-                    <td align="right" style="color:#cbd5e1;font-size:12px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;">
-                      ${escapeHtml(options.badgeText)}
+                    <td align="right" valign="middle">
+                      <span style="display:inline-block;background-color:#fff3ec;border:1px solid #ffd8c2;color:#c2410c;font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;padding:5px 11px;border-radius:999px;">
+                        ${escapeHtml(options.badgeText)}
+                      </span>
                     </td>
                   </tr>
                 </table>
-                <h1 style="margin:20px 0 6px;color:#ffffff;font-size:22px;font-weight:700;line-height:1.3;">
-                  ${escapeHtml(options.heading)}
-                </h1>
-                <p style="margin:0;color:#94a3b8;font-size:14px;line-height:1.5;">
-                  ${escapeHtml(options.subheading)}
-                </p>
               </td>
             </tr>
 
-            <!-- Main Content -->
             <tr>
-              <td style="padding:28px 32px;">
+              <td style="padding:30px 32px 28px;">
+                <h1 style="margin:0 0 8px;color:#0f172a;font-size:23px;font-weight:700;line-height:1.3;letter-spacing:-0.02em;">
+                  ${escapeHtml(options.heading)}
+                </h1>
+                <p style="margin:0 0 22px;color:#475569;font-size:14px;line-height:1.6;">
+                  ${escapeHtml(options.subheading)}
+                </p>
                 ${options.bodyHtml}
               </td>
             </tr>
 
-            <!-- Footer -->
             <tr>
-              <td style="background-color:#f8fafc;border-top:1px solid #e4e7ec;padding:20px 32px;text-align:center;">
-                <p style="margin:0 0 6px;font-size:12px;font-weight:600;color:#475569;">
-                  OZYIN Bangladesh &middot; Authentic Gadgets &amp; Accessories
+              <td style="background-color:#f9fafb;border-top:1px solid #f1f5f9;padding:22px 32px;text-align:center;">
+                <p style="margin:0 0 6px;font-size:12px;font-weight:700;color:#1f2937;">
+                  OZYIN &middot; Tech Gear &amp; Accessories
                 </p>
-                <p style="margin:0;font-size:11px;color:#94a3b8;line-height:1.5;">
-                  Need help with your order? Reply to this email or contact OZYIN Support.
+                <p style="margin:0 0 8px;font-size:12px;color:#6b7280;line-height:1.5;">
+                  Need help with your order? Simply reply to this email and our support team will get back to you.
+                </p>
+                <p style="margin:0;font-size:11px;color:#9ca3af;">
+                  &copy; ${new Date().getFullYear()} OZYIN. All rights reserved.
                 </p>
               </td>
             </tr>
@@ -87,21 +118,21 @@ export const buildOtpEmailTemplate = (input: {
   };
 
   const headingMap: Record<OtpPurpose, string> = {
-    ACCOUNT_VERIFICATION: "Activate Your OZYIN Account",
-    LOGIN_VERIFICATION: "Two-Step Sign-In Verification",
-    CHECKOUT_VERIFICATION: "One-Time Order Verification Code",
-    PASSWORD_RESET: "Password Reset Security Code",
+    ACCOUNT_VERIFICATION: "Confirm your email address",
+    LOGIN_VERIFICATION: "Confirm it's really you",
+    CHECKOUT_VERIFICATION: "Confirm your order",
+    PASSWORD_RESET: "Reset your password",
   };
 
   const detailMap: Record<OtpPurpose, string> = {
     ACCOUNT_VERIFICATION:
-      "Enter this 6-digit verification code to verify your email address and finish creating your OZYIN account.",
+      "Welcome to OZYIN! Enter this 6-digit code to verify your email and get your account ready.",
     LOGIN_VERIFICATION:
-      "Enter this 6-digit security code to confirm your sign-in attempt to OZYIN.",
+      "Someone just started signing in to your OZYIN account. Enter this 6-digit code to finish logging in.",
     CHECKOUT_VERIFICATION:
-      "Enter this 6-digit security code on the checkout screen to lock in your order.",
+      "You are almost done! Enter this 6-digit code on the checkout page to place your order.",
     PASSWORD_RESET:
-      "Use this 6-digit security code to reset your OZYIN password. If you did not request a reset, you can safely ignore this email.",
+      "We got a request to reset your OZYIN password. Enter this code to pick a new one. If you did not ask for this, you can safely ignore this email.",
   };
 
   const subject = subjectMap[input.purpose];
@@ -117,11 +148,11 @@ export const buildOtpEmailTemplate = (input: {
       <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#334155;">
         ${escapeHtml(detail)}
       </p>
-      <div style="margin:20px 0;padding:20px;background-color:#fff1ea;border:1px solid #ffd4bf;border-radius:12px;text-align:center;">
-        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#df4800;margin-bottom:8px;">
-          Verification Code
+      <div style="margin:20px 0;padding:22px 20px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;text-align:center;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#64748b;margin-bottom:8px;">
+          Your 6-Digit Code
         </div>
-        <div style="font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#0f172a;">
+        <div style="font-family:'Courier New',Courier,monospace;font-size:36px;font-weight:800;letter-spacing:10px;color:#fa5100;padding-left:10px;">
           ${escapeHtml(input.otp)}
         </div>
       </div>
@@ -199,14 +230,14 @@ export const buildOrderConfirmationEmailTemplate = (
     .filter(Boolean)
     .join(", ");
 
-  const subject = `Order Confirmed: ${order.orderNumber} — OZYIN`;
+  const subject = `Order Confirmed: ${order.orderNumber} | OZYIN`;
 
   const html = renderEmailShell({
-    preheader: `Thanks ${order.customerName}! Your OZYIN order ${order.orderNumber} for ৳${order.totalAmount} has been received.`,
+    preheader: `Thanks ${order.customerName}! Your OZYIN order ${order.orderNumber} for ৳${order.totalAmount} is confirmed.`,
     badgeText: `Order ${order.orderNumber}`,
-    heading: `Thank you, ${order.customerName}!`,
+    heading: `Thanks for shopping with us, ${order.customerName}!`,
     subheading:
-      "Your order has been received and our team is preparing it for verification and dispatch.",
+      "We received your order and our team is getting it ready for dispatch.",
     bodyHtml: `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:20px;background-color:#f8fafc;border:1px solid #e4e7ec;border-radius:12px;">
         <tr>
@@ -259,7 +290,7 @@ export const buildOrderConfirmationEmailTemplate = (
     `,
   });
 
-  const text = `OZYIN - Order ${order.orderNumber} Confirmed\nTotal: BDT ${order.totalAmount}\nThank you for shopping with OZYIN!`;
+  const text = `Hi ${order.customerName}, your OZYIN order ${order.orderNumber} is confirmed. Total: BDT ${order.totalAmount}. We will let you know as soon as it ships.`;
   return { subject, text, html };
 };
 
@@ -290,8 +321,8 @@ export const buildOrderStatusUpdateEmailTemplate = (input: {
   const headline = statusHeadlineMap[input.newStatus] ?? input.newStatus;
   const subject =
     input.newStatus === OrderStatus.DELIVERED && (input.reviewLinks?.length ?? 0) > 0
-      ? `Delivered! Share your review for ${input.orderNumber} — OZYIN`
-      : `${headline}: ${input.orderNumber} — OZYIN`;
+      ? `Delivered! Share your review for ${input.orderNumber} | OZYIN`
+      : `${headline}: ${input.orderNumber} | OZYIN`;
 
   const reviewSectionHtml =
     input.newStatus === OrderStatus.DELIVERED && (input.reviewLinks?.length ?? 0) > 0
@@ -360,8 +391,8 @@ export const buildAbandonedCartRecoveryEmailTemplate = (input: {
   customMessage?: string | null;
 }): { subject: string; text: string; html: string } => {
   const subject = input.couponCode
-    ? `Complete your OZYIN order + use ${input.couponCode} — OZYIN`
-    : "You left items in your OZYIN cart — Complete your order";
+    ? `Complete your OZYIN order with ${input.couponCode} | OZYIN`
+    : "You left items in your OZYIN cart. Complete your order";
 
   const rowsHtml = input.items
     .map(
@@ -423,7 +454,7 @@ export const buildProductRetargetingEmailTemplate = (input: {
   customMessage?: string | null;
 }): { subject: string; text: string; html: string } => {
   const subject = input.couponCode
-    ? `Exclusive code ${input.couponCode} for ${input.productName} — OZYIN`
+    ? `Exclusive code ${input.couponCode} for ${input.productName} | OZYIN`
     : `${input.productName} is waiting for you at OZYIN`;
 
   const imageBlock = input.productImageUrl
@@ -449,7 +480,7 @@ export const buildProductRetargetingEmailTemplate = (input: {
       ${
         input.customMessage
           ? `<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#334155;">${escapeHtml(input.customMessage)}</p>`
-          : `<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#334155;">We noticed you checked out <strong>${escapeHtml(input.productName)}</strong> recently. Stock moves fast in our Dhaka warehouse — grab yours before it sells out.</p>`
+          : `<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#334155;">We noticed you checked out <strong>${escapeHtml(input.productName)}</strong> recently. Stock moves fast in our warehouse, so grab yours before it sells out.</p>`
       }
       ${
         input.productPrice

@@ -18,5 +18,11 @@ describe("normalizeBangladeshPhone", () => {
     assert.equal(normalizeBangladeshPhone("018317947099"), null);
     assert.equal(normalizeBangladeshPhone("abcdefghijk"), null);
     assert.equal(normalizeBangladeshPhone(""), null);
+    assert.equal(normalizeBangladeshPhone("01700000000"), null);
+    assert.equal(normalizeBangladeshPhone("01700000001"), null);
+    assert.equal(normalizeBangladeshPhone("01711111111"), null);
+    assert.equal(normalizeBangladeshPhone("+8801888888888"), null);
+    assert.equal(normalizeBangladeshPhone("01999999999"), null);
+    assert.equal(normalizeBangladeshPhone("N/A"), null);
   });
 });

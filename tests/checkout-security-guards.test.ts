@@ -21,7 +21,10 @@ import {
 import { otpDeliveryService } from "../src/modules/otp/otp-delivery.config.js";
 import { OtpDeliveryInput } from "../src/modules/otp/providers/otp-delivery.provider.js";
 import { getStoreSettings } from "../src/modules/settings/setting.service.js";
-import { completeLoginWithOtpViaHttp } from "./test-isolation.helper.js";
+import {
+  completeLoginWithOtpViaHttp,
+  isolateCheckoutBaseline,
+} from "./test-isolation.helper.js";
 
 const TEST_EMAIL_SUFFIX = "@shield-test.ozyin.local";
 const TEST_SLUG_PREFIX = "test-shield-";
@@ -32,6 +35,7 @@ let server: http.Server;
 let baseUrl: string;
 let sentOtps: Array<{ channel: OtpChannel; input: OtpDeliveryInput }> = [];
 let initialSettingsSnapshot: Awaited<ReturnType<typeof getStoreSettings>>;
+let restoreBaseline: (() => Promise<void>) | undefined;
 
 const makeEmail = (tag: string): string =>
   `${tag.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${TEST_EMAIL_SUFFIX}`;
@@ -124,6 +128,7 @@ describe("Anti-Fake Order Shield (Limits, SMS OTP, Session/IP Resend Cap, Tor Bl
     );
 
     initialSettingsSnapshot = await getStoreSettings();
+    restoreBaseline = await isolateCheckoutBaseline();
     server = http.createServer(app);
     await new Promise<void>((resolve) => {
       server.listen(0, "127.0.0.1", () => {
@@ -167,6 +172,9 @@ describe("Anti-Fake Order Shield (Limits, SMS OTP, Session/IP Resend Cap, Tor Bl
         blockTorTraffic: initialSettingsSnapshot.blockTorTraffic,
       },
     });
+    if (restoreBaseline) {
+      await restoreBaseline();
+    }
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));
     });

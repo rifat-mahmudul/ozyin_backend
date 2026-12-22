@@ -158,7 +158,7 @@ export const sendOrderConfirmedSms = async (input: {
 }) => {
   await sendOptionalOrderSms(
     input.to,
-    `OZYIN: Order ${input.orderNumber} confirmed! Total BDT ${Number(input.totalAmount).toLocaleString("en-US")}. Thank you for shopping with OZYIN.`,
+    `Thanks for your order! OZYIN order ${input.orderNumber} (BDT ${Number(input.totalAmount).toLocaleString("en-US")}) is confirmed. We will update you once it ships.`,
   );
 };
 
@@ -170,7 +170,7 @@ export const sendPaymentConfirmedSms = async (input: {
 }) => {
   await sendOptionalOrderSms(
     input.to,
-    `OZYIN: bKash payment BDT ${Number(input.amount).toLocaleString("en-US")} received for ${input.orderNumber} (TrxID: ${input.trxId}).`,
+    `Payment received! BDT ${Number(input.amount).toLocaleString("en-US")} via bKash for OZYIN order ${input.orderNumber} (TrxID: ${input.trxId}). Thank you!`,
   );
 };
 
@@ -180,10 +180,13 @@ export const sendOrderStatusSms = async (input: {
   status: string;
 }) => {
   const statusCopy: Record<string, string> = {
-    CONFIRMED: `OZYIN: Order ${input.orderNumber} is confirmed & entering preparation.`,
-    SHIPPED: `OZYIN: Great news! Order ${input.orderNumber} has shipped and is on the way to you.`,
-    DELIVERED: `OZYIN: Order ${input.orderNumber} has been delivered! Thanks for shopping with OZYIN.`,
-    CANCELLED: `OZYIN: Order ${input.orderNumber} has been cancelled. Contact support@ozyin.com for help.`,
+    CONFIRMED: `OZYIN update: Order ${input.orderNumber} is confirmed and being prepared by our team.`,
+    PACKED: `OZYIN update: Order ${input.orderNumber} is packed and ready for courier pickup.`,
+    SHIPPED: `Good news! Your OZYIN order ${input.orderNumber} has shipped and is on the way to you.`,
+    DELIVERED: `Your OZYIN order ${input.orderNumber} has been delivered. Hope you love it! Need help? Contact support@ozyin.com.`,
+    CANCELLED: `OZYIN update: Order ${input.orderNumber} has been cancelled. Reach out to support@ozyin.com if you need any help.`,
+    RETURNED: `OZYIN update: Order ${input.orderNumber} return has been received and processed.`,
+    REFUNDED: `OZYIN update: Refund for order ${input.orderNumber} has been completed. Thanks for your patience.`,
   };
   const msg = statusCopy[input.status];
   if (!msg) return;

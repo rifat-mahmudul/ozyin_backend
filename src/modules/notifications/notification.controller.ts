@@ -13,6 +13,65 @@ import {
   publishRealtimeNotification,
   RealtimeNotification,
 } from "./realtime-notification.service.js";
+import {
+  clearAllCustomerNotifications,
+  deleteCustomerNotification,
+  listCustomerNotifications,
+  markAllCustomerNotificationsRead,
+  markCustomerNotificationRead,
+} from "./customer-notification.service.js";
+
+export const listCustomerNotificationsController: RequestHandler =
+  catchAsync(async (req, res) => {
+    const data = await listCustomerNotifications(req.user!.id);
+    sendResponse(res, {
+      statusCode: HTTP_STATUS.OK,
+      message: "Customer notifications fetched successfully",
+      data,
+    });
+  });
+
+export const markCustomerNotificationReadController: RequestHandler =
+  catchAsync(async (req, res) => {
+    const { id } = req.params;
+    markCustomerNotificationRead(req.user!.id, String(id));
+    sendResponse(res, {
+      statusCode: HTTP_STATUS.OK,
+      message: "Notification marked as read",
+      data: { id },
+    });
+  });
+
+export const markAllCustomerNotificationsReadController: RequestHandler =
+  catchAsync(async (req, res) => {
+    markAllCustomerNotificationsRead(req.user!.id);
+    sendResponse(res, {
+      statusCode: HTTP_STATUS.OK,
+      message: "All notifications marked as read",
+      data: null,
+    });
+  });
+
+export const deleteCustomerNotificationController: RequestHandler =
+  catchAsync(async (req, res) => {
+    const { id } = req.params;
+    deleteCustomerNotification(req.user!.id, String(id));
+    sendResponse(res, {
+      statusCode: HTTP_STATUS.OK,
+      message: "Notification dismissed",
+      data: { id },
+    });
+  });
+
+export const clearAllCustomerNotificationsController: RequestHandler =
+  catchAsync(async (req, res) => {
+    clearAllCustomerNotifications(req.user!.id);
+    sendResponse(res, {
+      statusCode: HTTP_STATUS.OK,
+      message: "All notifications cleared",
+      data: null,
+    });
+  });
 
 export const listNotificationsController: RequestHandler = catchAsync(
   async (req, res) => {

@@ -210,7 +210,7 @@ async function run() {
       outsideDhakaDeliveryCharge: 120,
       codEnabled: true,
       advancePaymentEnabled: true,
-      requireAdvanceDeliveryCharge: false,
+      requireAdvanceDeliveryCharge: true,
       bkashNumber: "01711000111",
       nagadNumber: "01811000222",
       manualPaymentInstructions:
@@ -1147,7 +1147,7 @@ async function run() {
         popupImage:
           "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/1.webp",
         ctaText: "Shop Trending Gear",
-        ctaUrl: "/products?sortBy=trending",
+        ctaUrl: "/shop?sortBy=trending",
         showPopup: true,
         firstOrderOnly: true,
         autoApply: true,

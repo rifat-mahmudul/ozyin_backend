@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { DeliveryZone, PaymentMethod } from "../../generated/prisma/client.js";
 import { normalizeBangladeshPhone } from "../../utils/phone.js";
+import {
+  DISPOSABLE_EMAIL_ERROR_MESSAGE,
+  isDisposableEmail,
+} from "../../utils/disposable-email.js";
 
 const bdPhoneSchema = z
   .string()
@@ -37,7 +41,10 @@ export const initiateCheckoutSchema = z.object({
         name: z.string().trim().min(2).max(100),
         email: z
           .email("Please provide a valid email address")
-          .transform((v) => v.toLowerCase().trim()),
+          .transform((v) => v.toLowerCase().trim())
+          .refine((v) => !isDisposableEmail(v), {
+            message: DISPOSABLE_EMAIL_ERROR_MESSAGE,
+          }),
         phone: bdPhoneSchema,
       })
       .optional(),

@@ -13,6 +13,7 @@ import {
 } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
+import { assertNotDisposableEmail } from "../../utils/disposable-email.js";
 import {
   consumeCouponInTx,
   validateCouponForCheckout,
@@ -95,6 +96,10 @@ export const initiateCheckout = async (
     clientIp?: string;
   },
 ) => {
+  if (input.customer?.email) {
+    await assertNotDisposableEmail(input.customer.email);
+  }
+
   if (input.idempotencyKey) {
     const existingSession = await prisma.checkoutSession.findUnique({
       where: { idempotencyKey: input.idempotencyKey },
@@ -152,7 +157,7 @@ export const initiateCheckout = async (
   ) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
-      "Advance delivery charge payment reference or screenshot is required by store policy.",
+      "Advance delivery charge payment via bKash is required for Cash on Delivery orders.",
     );
   }
 
@@ -562,7 +567,7 @@ export const initiateCheckout = async (
   ) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
-      `Cash on Delivery is capped at ৳${settings.maxCodOrderAmount.toFixed(0)} per order. Please pay via bKash or Nagad for larger orders.`,
+      `Cash on Delivery is capped at ৳${settings.maxCodOrderAmount.toFixed(0)} per order. Please pay via bKash for larger orders.`,
     );
   }
 
@@ -896,7 +901,7 @@ export const confirmCheckoutOrder = async (
   ) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
-      "Advance delivery charge payment reference or screenshot is required by store policy.",
+      "Advance delivery charge payment via bKash is required for Cash on Delivery orders.",
     );
   }
 

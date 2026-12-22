@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { normalizeBangladeshPhone } from "../../utils/phone.js";
+import {
+  DISPOSABLE_EMAIL_ERROR_MESSAGE,
+  isDisposableEmail,
+} from "../../utils/disposable-email.js";
 
 export const registerSchema = z.object({
   body: z.object({
@@ -11,7 +15,10 @@ export const registerSchema = z.object({
 
     email: z
       .email("Please provide a valid email address")
-      .transform((value) => value.toLowerCase().trim()),
+      .transform((value) => value.toLowerCase().trim())
+      .refine((value) => !isDisposableEmail(value), {
+        message: DISPOSABLE_EMAIL_ERROR_MESSAGE,
+      }),
 
     phone: z
       .string({ error: "Mobile number is required" })
@@ -66,7 +73,10 @@ export const resendVerificationSchema = z.object({
   body: z.object({
     email: z
       .email("Please provide a valid email address")
-      .transform((value) => value.toLowerCase().trim()),
+      .transform((value) => value.toLowerCase().trim())
+      .refine((value) => !isDisposableEmail(value), {
+        message: DISPOSABLE_EMAIL_ERROR_MESSAGE,
+      }),
   }),
 });
 

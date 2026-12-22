@@ -18,7 +18,10 @@ import { prisma } from "../src/lib/prisma.js";
 import { smsDeliveryService } from "../src/modules/notifications/sms.service.js";
 import { otpDeliveryService } from "../src/modules/otp/otp-delivery.config.js";
 import { OtpDeliveryInput } from "../src/modules/otp/providers/otp-delivery.provider.js";
-import { completeLoginWithOtpViaHttp } from "./test-isolation.helper.js";
+import {
+  completeLoginWithOtpViaHttp,
+  isolateCheckoutBaseline,
+} from "./test-isolation.helper.js";
 
 const TEST_EMAIL_SUFFIX = "@merch-test.ozyin.local";
 const TEST_SLUG_PREFIX = "test-merch-";
@@ -30,6 +33,7 @@ let server: http.Server;
 let baseUrl: string;
 let sentOtps: OtpDeliveryInput[] = [];
 let sentSmsMessages: Array<{ to: string; message: string }> = [];
+let restoreBaseline: (() => Promise<void>) | undefined;
 
 const makeEmail = (tag: string): string =>
   `${tag.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${TEST_EMAIL_SUFFIX}`;
@@ -125,6 +129,7 @@ const createTestVariant = async (
 
 describe("Selling Algorithm, Recommendations, Product Views & Marketing Suite", () => {
   before(async () => {
+    restoreBaseline = await isolateCheckoutBaseline();
     mock.method(
       otpDeliveryService,
       "sendOtp",
@@ -132,6 +137,7 @@ describe("Selling Algorithm, Recommendations, Product Views & Marketing Suite", 
         sentOtps.push(input);
       },
     );
+    restoreBaseline = await isolateCheckoutBaseline();
     mock.method(
       smsDeliveryService,
       "sendSms",
@@ -160,6 +166,9 @@ describe("Selling Algorithm, Recommendations, Product Views & Marketing Suite", 
 
   after(async () => {
     await cleanupTestData();
+    if (restoreBaseline) {
+      await restoreBaseline();
+    }
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));
     });

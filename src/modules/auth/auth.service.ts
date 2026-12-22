@@ -18,6 +18,7 @@ import { prisma } from "../../lib/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { HTTP_STATUS } from "../../constants/http-status.constants.js";
 import { normalizeBangladeshPhone } from "../../utils/phone.js";
+import { assertNotDisposableEmail } from "../../utils/disposable-email.js";
 
 import {
   ChangePasswordInput,
@@ -130,6 +131,8 @@ export const registerUser = async (
       "Please provide a valid Bangladeshi phone number (e.g. 01XXXXXXXXX)",
     );
   }
+
+  await assertNotDisposableEmail(input.email);
 
   const existingUsers = await prisma.user.findMany({
     where: {
@@ -404,6 +407,8 @@ export const verifyAccountEmail = async (
 };
 
 export const resendEmailVerification = async (email: string) => {
+  await assertNotDisposableEmail(email);
+
   if (env.NODE_ENV !== "test" && !env.EMAIL_OTP_ENABLED) {
     throw new ApiError(
       HTTP_STATUS.SERVICE_UNAVAILABLE,
