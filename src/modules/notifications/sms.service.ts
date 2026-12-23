@@ -53,7 +53,10 @@ const dispatchViaGateway = async ({
         (payload?.response_code !== undefined &&
           Number(payload.response_code) !== 202)
       ) {
-        throw new Error(payload?.error_message || `HTTP ${res.status}`);
+        const detail = payload?.response_code
+          ? `[code ${payload.response_code}] ${payload.error_message || "Rejected by BulkSMSBD"}`
+          : payload?.error_message || `HTTP ${res.status}`;
+        throw new Error(detail);
       }
       return;
     }

@@ -8,6 +8,7 @@ describe("normalizeBangladeshPhone", () => {
     assert.equal(normalizeBangladeshPhone("01831794709"), "01831794709");
     assert.equal(normalizeBangladeshPhone("+8801831794709"), "01831794709");
     assert.equal(normalizeBangladeshPhone("8801831794709"), "01831794709");
+    assert.equal(normalizeBangladeshPhone("008801831794709"), "01831794709");
     assert.equal(normalizeBangladeshPhone("01831-794709"), "01831794709");
     assert.equal(normalizeBangladeshPhone("+880 1711-223344"), "01711223344");
   });

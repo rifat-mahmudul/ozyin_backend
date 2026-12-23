@@ -24,7 +24,9 @@ export const normalizeBangladeshPhone = (raw: string): string | null => {
   const cleaned = raw.replace(/[\s\-()]+/g, "");
 
   let normalized = cleaned;
-  if (normalized.startsWith("+880")) {
+  if (normalized.startsWith("00880")) {
+    normalized = normalized.slice(4);
+  } else if (normalized.startsWith("+880")) {
     normalized = normalized.slice(3);
   } else if (normalized.startsWith("880")) {
     normalized = normalized.slice(2);

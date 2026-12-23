@@ -1,4 +1,5 @@
 import { OtpChannel } from "../../generated/prisma/client.js";
+import { logger } from "../../lib/logger.js";
 import { ApiError } from "../../utils/ApiError.js";
 
 import {
@@ -21,7 +22,8 @@ export const createOtpDeliveryService = (providers: OtpProviderRegistry) => {
 
     try {
       await provider.sendOtp(input);
-    } catch {
+    } catch (err) {
+      logger.error({ err, channel }, "OTP delivery failed");
       throw new ApiError(503, "OTP delivery failed. Please try again later.");
     }
   };
