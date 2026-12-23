@@ -471,6 +471,8 @@ model StoreSetting {
   checkoutOtpChannel           OtpChannel @default(EMAIL)
   maxOtpResendsPerSession      Int        @default(3)
   blockTorTraffic              Boolean    @default(true)
+  announcementPopupEnabled     Boolean    @default(false)
+  announcementPopupImage       String?
   createdAt                    DateTime   @default(now())
   updatedAt                    DateTime   @updatedAt
 

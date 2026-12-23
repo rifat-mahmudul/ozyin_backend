@@ -53,6 +53,8 @@ const formatSettings = (
   checkoutOtpChannel: settings.checkoutOtpChannel,
   maxOtpResendsPerSession: settings.maxOtpResendsPerSession,
   blockTorTraffic: settings.blockTorTraffic,
+  announcementPopupEnabled: settings.announcementPopupEnabled,
+  announcementPopupImage: settings.announcementPopupImage,
   smsGatewayConfigured: env.SMS_OTP_ENABLED,
   smsOrderUpdatesEnabled: env.SMS_OTP_ENABLED && env.SMS_ORDER_UPDATES_ENABLED,
   smsProvider: env.SMS_OTP_ENABLED ? env.SMS_PROVIDER : null,
@@ -107,6 +109,8 @@ export const getPublicStoreSettings = async () => {
       maxCodOrderAmount: formatted.maxCodOrderAmount,
       checkoutOtpChannel: formatted.checkoutOtpChannel,
       maxOtpResendsPerSession: formatted.maxOtpResendsPerSession,
+      announcementPopupEnabled: formatted.announcementPopupEnabled,
+      announcementPopupImage: formatted.announcementPopupImage,
       bkashGatewayEnabled: formatted.bkashGatewayConfigured,
     };
   });
@@ -183,6 +187,12 @@ export const updateStoreSettings = async (
       }),
       ...(input.maxOtpResendsPerSession !== undefined && {
         maxOtpResendsPerSession: input.maxOtpResendsPerSession,
+      }),
+      ...(input.announcementPopupEnabled !== undefined && {
+        announcementPopupEnabled: input.announcementPopupEnabled,
+      }),
+      ...(input.announcementPopupImage !== undefined && {
+        announcementPopupImage: input.announcementPopupImage,
       }),
       ...(input.blockTorTraffic !== undefined && {
         blockTorTraffic: input.blockTorTraffic,

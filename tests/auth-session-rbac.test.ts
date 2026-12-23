@@ -462,14 +462,14 @@ describe("Auth Session, Refresh Rotation, CSRF & RBAC Suite", () => {
     });
 
     // Step 1 on /auth/login MUST return requiresOtp without issuing tokens or cookies
-    let capturedOtp = "";
+    let otpSentForBuyer = false;
     const prevSendOtp = otpDeliveryService.sendOtp;
-    otpDeliveryService.sendOtp = async (_channel, input) => {
-      capturedOtp = input.otp;
+    otpDeliveryService.sendOtp = async () => {
+      otpSentForBuyer = true;
     };
 
     try {
-      const step1 = await fetch(`${authBaseUrl}/auth/login`, {
+      const buyerLoginRes = await fetch(`${authBaseUrl}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -477,53 +477,31 @@ describe("Auth Session, Refresh Rotation, CSRF & RBAC Suite", () => {
           password: TEST_PASSWORD,
         }),
       });
-      assert.equal(step1.status, 200);
-      assert.equal(step1.headers.getSetCookie().length, 0);
+      assert.equal(buyerLoginRes.status, 200);
+      assert.ok(buyerLoginRes.headers.getSetCookie().length > 0);
+      assert.equal(otpSentForBuyer, false);
 
-      const step1Json = (await step1.json()) as {
-        data: { requiresOtp: boolean; challengeId: string };
+      const buyerLoginJson = (await buyerLoginRes.json()) as {
+        data: {
+          requiresOtp: boolean;
+          user: { id: string; phone: string };
+          accessToken: string;
+        };
       };
-      assert.equal(step1Json.data.requiresOtp, true);
-      assert.ok(step1Json.data.challengeId);
-      assert.match(capturedOtp, /^\d{6}$/);
-
-      // Wrong OTP is rejected cleanly
-      const wrongOtpRes = await fetch(`${authBaseUrl}/auth/login/verify-otp`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          challengeId: step1Json.data.challengeId,
-          otp: capturedOtp === "000000" ? "111111" : "000000",
-        }),
-      });
-      assert.equal(wrongOtpRes.status, 401);
-
-      // Valid OTP succeeds and logs in Buyer
-      const okBuyerRes = await fetch(`${authBaseUrl}/auth/login/verify-otp`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          challengeId: step1Json.data.challengeId,
-          otp: capturedOtp,
-        }),
-      });
-      assert.equal(okBuyerRes.status, 200);
-      const okBuyerJson = (await okBuyerRes.json()) as {
-        data: { user: { id: string; phone: string }; accessToken: string };
-      };
-      assert.equal(okBuyerJson.data.user.id, buyer.id);
-      assert.equal(okBuyerJson.data.user.phone, buyerPhone);
-      assert.ok(okBuyerJson.data.accessToken);
+      assert.equal(buyerLoginJson.data.requiresOtp, false);
+      assert.equal(buyerLoginJson.data.user.id, buyer.id);
+      assert.equal(buyerLoginJson.data.user.phone, buyerPhone);
+      assert.ok(buyerLoginJson.data.accessToken);
     } finally {
       otpDeliveryService.sendOtp = prevSendOtp;
     }
 
-    // Moderator logs in via phone number + OTP
+    // Moderator logs in via phone number + mandatory OTP
     const modSession = await loginViaHttp(modPhone, TEST_PASSWORD);
     assert.equal(modSession.res.status, 200);
     assert.equal(modSession.body.data?.user?.id, mod.id);
 
-    // Admin logs in via phone number (+880 format) + OTP
+    // Admin logs in via phone number (+880 format) + mandatory OTP
     const adminSession = await loginViaHttp(
       `+88${adminPhone}`,
       TEST_PASSWORD,

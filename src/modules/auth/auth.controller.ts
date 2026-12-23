@@ -119,13 +119,34 @@ export const loginController: RequestHandler = catchAsync(async (req, res) => {
     body: LoginInput;
   };
 
-  const challenge = await loginUser(body, extractSessionMeta(req));
+  const result = await loginUser(body, extractSessionMeta(req));
+
+  if (!result.requiresOtp) {
+    setAuthCookies(res, {
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+      csrfToken: result.csrfToken,
+    });
+
+    sendResponse(res, {
+      statusCode: HTTP_STATUS.OK,
+      message: "Signed in successfully.",
+      data: {
+        requiresOtp: false,
+        user: result.user,
+        accessToken: result.accessToken,
+        expiresIn: result.expiresIn,
+        csrfToken: result.csrfToken,
+      },
+    });
+    return;
+  }
 
   sendResponse(res, {
     statusCode: HTTP_STATUS.OK,
     message:
       "Verification code sent. Enter the 6-digit OTP to complete sign-in.",
-    data: challenge,
+    data: result,
   });
 });
 

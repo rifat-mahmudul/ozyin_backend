@@ -5,6 +5,7 @@ import {
   CheckoutStatus,
   OtpChannel,
   OtpPurpose,
+  UserRole,
   UserStatus,
 } from "../../generated/prisma/client.js";
 
@@ -35,6 +36,7 @@ import {
   AuthSessionResult,
   AuthUserProfile,
   LoginChallengeResult,
+  LoginResult,
   RegisterUserResponse,
   SessionMeta,
   VerifyEmailResponse,
@@ -449,7 +451,7 @@ const LOGIN_OTP_COOLDOWN_SECONDS = 60;
 export const loginUser = async (
   input: LoginInput,
   meta: SessionMeta,
-): Promise<LoginChallengeResult> => {
+): Promise<LoginResult> => {
   const loginThrottleKey = `auth:login-fail:${input.loginType}:${input.identifier}:${meta.ipAddress ?? "unknown"}`;
   const currentFailures = await getCounterWindow(loginThrottleKey);
   if (currentFailures >= MAX_LOGIN_FAILURES_PER_ACCOUNT) {
@@ -466,6 +468,7 @@ export const loginUser = async (
         : { email: input.identifier },
     select: {
       ...authUserSelect,
+      tokenVersion: true,
       password: true,
     },
   });
@@ -506,6 +509,48 @@ export const loginUser = async (
       HTTP_STATUS.FORBIDDEN,
       "Your account is not active. Please contact support.",
     );
+  }
+
+  // Customers (USER) sign in directly without login OTP; ADMIN & MODERATOR always require OTP 2FA.
+  if (userWithPassword.role === UserRole.USER) {
+    const tokenId = randomUUID();
+    const familyId = randomUUID();
+    const now = new Date();
+    const expiresAt = new Date(
+      now.getTime() + env.JWT_REFRESH_EXPIRES_IN_SECONDS * 1000,
+    );
+
+    const refreshToken = signRefreshToken({
+      userId: userWithPassword.id,
+      tokenId,
+      familyId,
+    });
+    const tokenHash = hashRefreshToken(refreshToken);
+
+    await prisma.refreshToken.create({
+      data: {
+        id: tokenId,
+        userId: userWithPassword.id,
+        familyId,
+        tokenHash,
+        expiresAt,
+        userAgent: meta.userAgent,
+        ipAddress: meta.ipAddress,
+      },
+    });
+
+    const { password: _password, tokenVersion, ...user } = userWithPassword;
+    const accessToken = signAccessToken(user.id, user.role, tokenVersion);
+    const csrfToken = generateCsrfToken();
+
+    return {
+      requiresOtp: false,
+      user,
+      accessToken,
+      refreshToken,
+      csrfToken,
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN_SECONDS,
+    };
   }
 
   const { channel, destination } = resolveLoginOtpTarget(

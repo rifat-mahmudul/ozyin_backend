@@ -81,6 +81,21 @@ export const updateStoreSettingsSchema = z.object({
     checkoutOtpChannel: z.enum(OtpChannel).optional(),
     maxOtpResendsPerSession: z.coerce.number().int().min(0).max(20).optional(),
     blockTorTraffic: z.boolean().optional(),
+    announcementPopupEnabled: z.boolean().optional(),
+    announcementPopupImage: z
+      .union([
+        z.literal(""),
+        z.null(),
+        z
+          .url({ protocol: /^https?$/ })
+          .max(1000, "Banner image URL cannot exceed 1000 characters"),
+      ])
+      .optional()
+      .transform((val) => {
+        if (val === undefined) return undefined;
+        if (val === "" || val === null) return null;
+        return val.trim();
+      }),
   }),
 });
 

@@ -63,6 +63,10 @@ export interface AuthSessionResult {
   expiresIn: number;
 }
 
+export type LoginResult =
+  | LoginChallengeResult
+  | ({ requiresOtp: false } & AuthSessionResult);
+
 export interface ActiveSessionSummary {
   familyId: string;
   userAgent: string | null;
