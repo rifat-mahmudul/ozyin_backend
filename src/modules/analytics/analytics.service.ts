@@ -177,10 +177,82 @@ export const getAnalyticsOverview = async () => {
   };
 };
 
+const BD_OFFSET_MS = 6 * 60 * 60 * 1000;
+const MONTH_SHORT_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+const getBdMonthKey = (date: Date): string =>
+  new Date(date.getTime() + BD_OFFSET_MS).toISOString().slice(0, 7);
+
+const formatMonthLabel = (monthKey: string): string => {
+  const [yearStr, monthStr] = monthKey.split("-");
+  const monthIdx = Number(monthStr) - 1;
+  return `${MONTH_SHORT_NAMES[monthIdx] ?? monthStr} ${yearStr}`;
+};
+
+const getBdMonthBounds = (monthKey: string) => {
+  const [yearStr, monthStr] = monthKey.split("-");
+  const year = Number(yearStr);
+  const month = Number(monthStr); // 1-12
+  const startDate = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0) - BD_OFFSET_MS);
+  const endDate = new Date(Date.UTC(year, month, 1, 0, 0, 0, 0) - BD_OFFSET_MS - 1);
+
+  const prevRef = new Date(Date.UTC(year, month - 2, 1));
+  const prevMonthKey = `${prevRef.getUTCFullYear()}-${String(prevRef.getUTCMonth() + 1).padStart(2, "0")}`;
+  const prevMonthStart = new Date(
+    Date.UTC(prevRef.getUTCFullYear(), prevRef.getUTCMonth(), 1, 0, 0, 0, 0) -
+      BD_OFFSET_MS,
+  );
+  const prevMonthEnd = new Date(startDate.getTime() - 1);
+
+  return {
+    startDate,
+    endDate,
+    prevMonthKey,
+    prevMonthStart,
+    prevMonthEnd,
+  };
+};
+
 const resolveDateWindow = (
   query: FinancialAnalyticsQuery,
-): { startDate: Date | null; endDate: Date | null; resolvedRange: string } => {
+): {
+  startDate: Date | null;
+  endDate: Date | null;
+  resolvedRange: string;
+  resolvedMonth: string | null;
+  prevMonthKey: string | null;
+  prevMonthStart: Date | null;
+  prevMonthEnd: Date | null;
+} => {
   const now = new Date();
+
+  if (query.range === "month" || query.month) {
+    const resolvedMonth = query.month ?? getBdMonthKey(now);
+    const bounds = getBdMonthBounds(resolvedMonth);
+    return {
+      startDate: bounds.startDate,
+      endDate: bounds.endDate,
+      resolvedRange: "month",
+      resolvedMonth,
+      prevMonthKey: bounds.prevMonthKey,
+      prevMonthStart: bounds.prevMonthStart,
+      prevMonthEnd: bounds.prevMonthEnd,
+    };
+  }
+
   let startDate: Date | null = null;
   let endDate: Date | null = null;
 
@@ -202,16 +274,33 @@ const resolveDateWindow = (
     } else if (range === "90d") {
       startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
     }
-    return { startDate, endDate: null, resolvedRange: range };
+    return {
+      startDate,
+      endDate: null,
+      resolvedRange: range,
+      resolvedMonth: null,
+      prevMonthKey: null,
+      prevMonthStart: null,
+      prevMonthEnd: null,
+    };
   }
 
-  return { startDate, endDate, resolvedRange: "custom" };
+  return {
+    startDate,
+    endDate,
+    resolvedRange: "custom",
+    resolvedMonth: null,
+    prevMonthKey: null,
+    prevMonthStart: null,
+    prevMonthEnd: null,
+  };
 };
 
 export const getFinancialAnalytics = async (
   query: FinancialAnalyticsQuery,
 ) => {
-  const { startDate, endDate, resolvedRange } = resolveDateWindow(query);
+  const { startDate, endDate, resolvedRange, resolvedMonth } =
+    resolveDateWindow(query);
 
   const createdAtFilter: Prisma.DateTimeFilter = {
     ...(startDate && { gte: startDate }),
@@ -265,6 +354,7 @@ export const getFinancialAnalytics = async (
       select: {
         category: true,
         amount: true,
+        incurredAt: true,
       },
     }),
   ]);
@@ -314,6 +404,15 @@ export const getFinancialAnalytics = async (
   const dailyMap = new Map<
     string,
     { orders: number; revenue: Prisma.Decimal; profit: Prisma.Decimal }
+  >();
+  const monthlyMap = new Map<
+    string,
+    {
+      orders: number;
+      revenue: Prisma.Decimal;
+      grossProfit: Prisma.Decimal;
+      expenses: Prisma.Decimal;
+    }
   >();
   const variantMap = new Map<
     string,
@@ -379,7 +478,9 @@ export const getFinancialAnalytics = async (
     const netOrderProductSales = order.subtotalAmount.sub(order.discountAmount);
     const orderProfit = netOrderProductSales.sub(orderCost);
 
-    const dateKey = order.createdAt.toISOString().slice(0, 10);
+    const dateKey = new Date(order.createdAt.getTime() + BD_OFFSET_MS)
+      .toISOString()
+      .slice(0, 10);
     const dayEntry = dailyMap.get(dateKey);
     if (dayEntry) {
       dayEntry.orders += 1;
@@ -390,6 +491,21 @@ export const getFinancialAnalytics = async (
         orders: 1,
         revenue: new Prisma.Decimal(order.totalAmount),
         profit: orderProfit,
+      });
+    }
+
+    const monthKey = getBdMonthKey(order.createdAt);
+    const monthEntry = monthlyMap.get(monthKey);
+    if (monthEntry) {
+      monthEntry.orders += 1;
+      monthEntry.revenue = monthEntry.revenue.add(order.totalAmount);
+      monthEntry.grossProfit = monthEntry.grossProfit.add(orderProfit);
+    } else {
+      monthlyMap.set(monthKey, {
+        orders: 1,
+        revenue: new Prisma.Decimal(order.totalAmount),
+        grossProfit: orderProfit,
+        expenses: new Prisma.Decimal(0),
       });
     }
 
@@ -434,6 +550,18 @@ export const getFinancialAnalytics = async (
     expenseBreakdown[exp.category] = expenseBreakdown[exp.category].add(
       exp.amount,
     );
+    const expMonthKey = getBdMonthKey(exp.incurredAt);
+    const monthEntry = monthlyMap.get(expMonthKey);
+    if (monthEntry) {
+      monthEntry.expenses = monthEntry.expenses.add(exp.amount);
+    } else {
+      monthlyMap.set(expMonthKey, {
+        orders: 0,
+        revenue: new Prisma.Decimal(0),
+        grossProfit: new Prisma.Decimal(0),
+        expenses: new Prisma.Decimal(exp.amount),
+      });
+    }
   }
 
   const marketingExpenses = expenseBreakdown.MARKETING;
@@ -466,15 +594,30 @@ export const getFinancialAnalytics = async (
       grossProfit: v.revenue.sub(v.cogs).toFixed(2),
     }));
 
-  const dailySeries = Array.from(dailyMap.entries()).map(([date, data]) => ({
-    date,
-    orders: data.orders,
-    revenue: data.revenue.toFixed(2),
-    profit: data.profit.toFixed(2),
-  }));
+  const dailySeries = Array.from(dailyMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, data]) => ({
+      date,
+      orders: data.orders,
+      revenue: data.revenue.toFixed(2),
+      profit: data.profit.toFixed(2),
+    }));
+
+  const monthlySeries = Array.from(monthlyMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, m]) => ({
+      month,
+      label: formatMonthLabel(month),
+      orders: m.orders,
+      revenue: m.revenue.toFixed(2),
+      grossProfit: m.grossProfit.toFixed(2),
+      expenses: m.expenses.toFixed(2),
+      netProfit: m.grossProfit.sub(m.expenses).toFixed(2),
+    }));
 
   return {
     range: resolvedRange,
+    month: resolvedMonth,
     currency: "BDT",
     summary: {
       totalOrders: orders.length,
@@ -531,6 +674,7 @@ export const getFinancialAnalytics = async (
       },
     },
     dailySeries,
+    monthlySeries,
     topVariants,
   };
 };
@@ -593,7 +737,15 @@ const aggregatePeriodSnapshot = (
 };
 
 export const getGrowthAnalytics = async (query: FinancialAnalyticsQuery) => {
-  const { startDate, endDate, resolvedRange } = resolveDateWindow(query);
+  const {
+    startDate,
+    endDate,
+    resolvedRange,
+    resolvedMonth,
+    prevMonthKey,
+    prevMonthStart,
+    prevMonthEnd,
+  } = resolveDateWindow(query);
   const now = new Date();
 
   let deltaCurrStart: Date;
@@ -602,7 +754,21 @@ export const getGrowthAnalytics = async (query: FinancialAnalyticsQuery) => {
   let deltaPrevEnd: Date;
   let comparisonPeriod: string;
 
-  if (startDate) {
+  if (
+    resolvedRange === "month" &&
+    resolvedMonth &&
+    prevMonthKey &&
+    startDate &&
+    endDate &&
+    prevMonthStart &&
+    prevMonthEnd
+  ) {
+    deltaCurrStart = startDate;
+    deltaCurrEnd = endDate;
+    deltaPrevStart = prevMonthStart;
+    deltaPrevEnd = prevMonthEnd;
+    comparisonPeriod = `${formatMonthLabel(resolvedMonth)} vs ${formatMonthLabel(prevMonthKey)}`;
+  } else if (startDate) {
     deltaCurrStart = startDate;
     deltaCurrEnd = endDate ?? now;
     const durationMs = Math.max(
