@@ -153,7 +153,10 @@ export const triggerTestNotificationController: RequestHandler = catchAsync(
   },
 );
 
+const MAX_SSE_PER_USER = 5;
+const MAX_SSE_GLOBAL = 200;
 const activeSseResponses = new Set<Response>();
+const activeSseCountByUser = new Map<string, number>();
 
 export const closeAllNotificationStreams = (): void => {
   for (const res of activeSseResponses) {
@@ -166,10 +169,29 @@ export const closeAllNotificationStreams = (): void => {
     }
   }
   activeSseResponses.clear();
+  activeSseCountByUser.clear();
 };
 
 export const streamNotificationsController: RequestHandler = (req, res) => {
+  const userId = req.user?.id ?? "anonymous";
+  const userCount = activeSseCountByUser.get(userId) ?? 0;
+
+  if (
+    activeSseResponses.size >= MAX_SSE_GLOBAL ||
+    userCount >= MAX_SSE_PER_USER
+  ) {
+    res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
+      success: false,
+      message: "Too many active notification streams.",
+    });
+    return;
+  }
+
+  req.setTimeout(0);
+  res.setTimeout(0);
+
   activeSseResponses.add(res);
+  activeSseCountByUser.set(userId, userCount + 1);
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
@@ -203,6 +225,12 @@ export const streamNotificationsController: RequestHandler = (req, res) => {
 
   req.on("close", () => {
     activeSseResponses.delete(res);
+    const current = activeSseCountByUser.get(userId) ?? 1;
+    if (current <= 1) {
+      activeSseCountByUser.delete(userId);
+    } else {
+      activeSseCountByUser.set(userId, current - 1);
+    }
     clearInterval(heartbeat);
     notificationBus.off("notification", onNotification);
     if (!res.writableEnded) {

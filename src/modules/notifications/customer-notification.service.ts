@@ -77,32 +77,58 @@ function isDeleted(userId: string, id: string, createdAt: string): boolean {
   return false;
 }
 
-export function markCustomerNotificationRead(userId: string, id: string): void {
-  let set = readIdsByCustomer.get(userId);
+const MAX_TRACKED_CUSTOMERS = 5000;
+const MAX_IDS_PER_CUSTOMER = 200;
+
+function addBoundedCustomerId(
+  map: Map<string, Set<string>>,
+  userId: string,
+  id: string,
+): void {
+  let set = map.get(userId);
   if (!set) {
+    if (map.size >= MAX_TRACKED_CUSTOMERS) {
+      const oldestKey = map.keys().next().value;
+      if (oldestKey !== undefined) map.delete(oldestKey);
+    }
     set = new Set<string>();
-    readIdsByCustomer.set(userId, set);
+    map.set(userId, set);
+  }
+  if (set.size >= MAX_IDS_PER_CUSTOMER) {
+    const oldestId = set.values().next().value;
+    if (oldestId !== undefined) set.delete(oldestId);
   }
   set.add(id);
 }
 
+function setBoundedCustomerTimestamp(
+  map: Map<string, number>,
+  userId: string,
+  ts: number,
+): void {
+  if (!map.has(userId) && map.size >= MAX_TRACKED_CUSTOMERS) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(userId, ts);
+}
+
+export function markCustomerNotificationRead(userId: string, id: string): void {
+  addBoundedCustomerId(readIdsByCustomer, userId, id);
+}
+
 export function markAllCustomerNotificationsRead(userId: string): void {
-  readAllCutoffByCustomer.set(userId, Date.now());
+  setBoundedCustomerTimestamp(readAllCutoffByCustomer, userId, Date.now());
   readIdsByCustomer.delete(userId);
 }
 
 export function deleteCustomerNotification(userId: string, id: string): void {
-  let set = deletedIdsByCustomer.get(userId);
-  if (!set) {
-    set = new Set<string>();
-    deletedIdsByCustomer.set(userId, set);
-  }
-  set.add(id);
+  addBoundedCustomerId(deletedIdsByCustomer, userId, id);
   readIdsByCustomer.get(userId)?.delete(id);
 }
 
 export function clearAllCustomerNotifications(userId: string): void {
-  clearedAllCutoffByCustomer.set(userId, Date.now());
+  setBoundedCustomerTimestamp(clearedAllCutoffByCustomer, userId, Date.now());
   deletedIdsByCustomer.delete(userId);
   readIdsByCustomer.delete(userId);
 }

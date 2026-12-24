@@ -6,6 +6,9 @@ import { normalizeBangladeshPhone } from "../../utils/phone.js";
 export const hasSmsConfiguration = (): boolean =>
   Boolean(env.SMS_OTP_ENABLED && env.SMS_API_KEY);
 
+export const isBangladeshSmsEligible = (rawPhone: string): boolean =>
+  Boolean(normalizeBangladeshPhone(rawPhone));
+
 export const formatInternationalBdPhone = (rawPhone: string): string => {
   const normalized = normalizeBangladeshPhone(rawPhone);
   if (normalized) {
@@ -30,7 +33,15 @@ const dispatchViaGateway = async ({
     throw new ApiError(503, "SMS gateway is not configured");
   }
 
-  const msisdn = formatInternationalBdPhone(to);
+  const bdPhone = normalizeBangladeshPhone(to);
+  if (!bdPhone) {
+    throw new ApiError(
+      400,
+      "SMS delivery is only supported for Bangladeshi mobile numbers (+880).",
+    );
+  }
+
+  const msisdn = `88${bdPhone}`;
   const signal = AbortSignal.timeout(8000);
 
   try {
@@ -146,7 +157,7 @@ export const canSendTransactionalSms = (): boolean =>
   Boolean(env.SMS_OTP_ENABLED && env.SMS_ORDER_UPDATES_ENABLED && env.SMS_API_KEY);
 
 const sendOptionalOrderSms = async (to: string, message: string) => {
-  if (!canSendTransactionalSms()) return;
+  if (!canSendTransactionalSms() || !isBangladeshSmsEligible(to)) return;
   try {
     await dispatchViaGateway({ to, message });
   } catch (err) {
@@ -182,14 +193,10 @@ export const sendOrderStatusSms = async (input: {
   orderNumber: string;
   status: string;
 }) => {
+  // High-ROI SMS statuses only (CONFIRMED & SHIPPED); other statuses are delivered via Email.
   const statusCopy: Record<string, string> = {
     CONFIRMED: `OZYIN update: Order ${input.orderNumber} is confirmed and being prepared by our team.`,
-    PACKED: `OZYIN update: Order ${input.orderNumber} is packed and ready for courier pickup.`,
     SHIPPED: `Good news! Your OZYIN order ${input.orderNumber} has shipped and is on the way to you.`,
-    DELIVERED: `Your OZYIN order ${input.orderNumber} has been delivered. Hope you love it! Need help? Contact support@ozyin.com.`,
-    CANCELLED: `OZYIN update: Order ${input.orderNumber} has been cancelled. Reach out to support@ozyin.com if you need any help.`,
-    RETURNED: `OZYIN update: Order ${input.orderNumber} return has been received and processed.`,
-    REFUNDED: `OZYIN update: Refund for order ${input.orderNumber} has been completed. Thanks for your patience.`,
   };
   const msg = statusCopy[input.status];
   if (!msg) return;

@@ -6,6 +6,7 @@ import {
   requireCsrfIfCookieAuth,
   requireRole,
 } from "../../middlewares/auth.middleware.js";
+import { publicMutationRateLimiter } from "../../middlewares/rateLimit.middleware.js";
 import { validateRequest } from "../../middlewares/validateRequest.middleware.js";
 import {
   createOfferController,
@@ -30,6 +31,7 @@ const router = Router();
 router.get("/popup", getPopupOffersController);
 router.post(
   "/evaluate",
+  publicMutationRateLimiter,
   optionalAuth,
   requireCsrfIfCookieAuth,
   validateRequest(evaluateOfferSchema),

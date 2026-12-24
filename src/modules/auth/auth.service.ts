@@ -18,7 +18,10 @@ import {
 import { prisma } from "../../lib/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { HTTP_STATUS } from "../../constants/http-status.constants.js";
-import { normalizeBangladeshPhone } from "../../utils/phone.js";
+import {
+  normalizeBangladeshPhone,
+  normalizeRegistrationPhone,
+} from "../../utils/phone.js";
 import { assertNotDisposableEmail } from "../../utils/disposable-email.js";
 
 import {
@@ -99,9 +102,14 @@ const resolveLoginOtpTarget = (
   user: { email: string; phone: string | null },
   loginType: "EMAIL" | "PHONE",
 ): { channel: OtpChannel; destination: string } => {
+  const hasBangladeshiPhone = Boolean(
+    user.phone && normalizeBangladeshPhone(user.phone),
+  );
+
   if (
     loginType === "PHONE" &&
     user.phone &&
+    hasBangladeshiPhone &&
     (env.SMS_OTP_ENABLED ||
       (env.NODE_ENV === "test" && !env.EMAIL_OTP_ENABLED))
   ) {
@@ -112,7 +120,7 @@ const resolveLoginOtpTarget = (
     return { channel: OtpChannel.EMAIL, destination: user.email };
   }
 
-  if (env.SMS_OTP_ENABLED && user.phone) {
+  if (env.SMS_OTP_ENABLED && user.phone && hasBangladeshiPhone) {
     return { channel: OtpChannel.SMS, destination: user.phone };
   }
 
@@ -125,14 +133,15 @@ const resolveLoginOtpTarget = (
 export const registerUser = async (
   input: RegisterInput,
 ): Promise<RegisterUserResponse> => {
-  const normalizedPhone = normalizeBangladeshPhone(input.phone);
+  const parsedPhone = normalizeRegistrationPhone(input.phone);
 
-  if (!normalizedPhone) {
+  if (!parsedPhone) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
-      "Please provide a valid Bangladeshi phone number (e.g. 01XXXXXXXXX)",
+      "Please enter a valid Bangladeshi (01XXXXXXXXX) or international (+country code) phone number",
     );
   }
+  const normalizedPhone = parsedPhone.normalized;
 
   await assertNotDisposableEmail(input.email);
 

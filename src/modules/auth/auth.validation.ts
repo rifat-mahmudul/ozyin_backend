@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { normalizeBangladeshPhone } from "../../utils/phone.js";
+import {
+  normalizeBangladeshPhone,
+  normalizeRegistrationPhone,
+} from "../../utils/phone.js";
 import {
   DISPOSABLE_EMAIL_ERROR_MESSAGE,
   isDisposableEmail,
@@ -25,16 +28,16 @@ export const registerSchema = z.object({
       .trim()
       .min(1, "Mobile number is required")
       .transform((value, ctx) => {
-        const normalized = normalizeBangladeshPhone(value);
-        if (!normalized) {
+        const parsed = normalizeRegistrationPhone(value);
+        if (!parsed) {
           ctx.addIssue({
             code: "custom",
             message:
-              "Please provide a valid Bangladeshi phone number (e.g. 01XXXXXXXXX)",
+              "Please enter a valid Bangladeshi (01XXXXXXXXX) or international (+country code) phone number",
           });
           return z.NEVER;
         }
-        return normalized;
+        return parsed.normalized;
       }),
 
     password: z

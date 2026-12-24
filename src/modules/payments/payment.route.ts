@@ -6,6 +6,7 @@ import {
   requireCsrfIfCookieAuth,
   requireRole,
 } from "../../middlewares/auth.middleware.js";
+import { bkashPaymentRateLimiter } from "../../middlewares/rateLimit.middleware.js";
 import { validateRequest } from "../../middlewares/validateRequest.middleware.js";
 import {
   cancelBkashPaymentController,
@@ -30,6 +31,7 @@ const router = Router();
 // Customer & Guest bKash Tokenized Checkout Routes
 router.post(
   "/bkash/create",
+  bkashPaymentRateLimiter,
   optionalAuth,
   requireCsrfIfCookieAuth,
   validateRequest(createBkashPaymentSchema),
@@ -38,6 +40,7 @@ router.post(
 
 router.post(
   "/bkash/execute",
+  bkashPaymentRateLimiter,
   optionalAuth,
   requireCsrfIfCookieAuth,
   validateRequest(executeBkashPaymentSchema),
@@ -46,6 +49,7 @@ router.post(
 
 router.post(
   "/bkash/cancel",
+  bkashPaymentRateLimiter,
   optionalAuth,
   requireCsrfIfCookieAuth,
   validateRequest(cancelBkashPaymentSchema),

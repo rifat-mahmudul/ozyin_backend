@@ -50,3 +50,36 @@ export const normalizeBangladeshPhone = (raw: string): string | null => {
 
   return normalized;
 };
+
+const INTERNATIONAL_PHONE_REGEX = /^\+?[1-9]\d{6,14}$/;
+
+/**
+ * Accepts Bangladeshi mobile numbers (normalized to 01XXXXXXXXX) as well as
+ * valid international numbers (+countrycode...).
+ * If the input starts with a Bangladesh prefix (01, +880, 880, 00880), strict
+ * Bangladesh validation is enforced so fake/incomplete BD numbers are rejected.
+ */
+export const normalizeRegistrationPhone = (
+  raw: string,
+): { normalized: string; isBangladeshi: boolean } | null => {
+  const cleaned = raw.replace(/[\s\-()]+/g, "");
+  if (!cleaned) return null;
+
+  const looksLikeBangladesh =
+    cleaned.startsWith("+880") ||
+    cleaned.startsWith("880") ||
+    cleaned.startsWith("00880") ||
+    cleaned.startsWith("01");
+
+  if (looksLikeBangladesh) {
+    const bd = normalizeBangladeshPhone(cleaned);
+    return bd ? { normalized: bd, isBangladeshi: true } : null;
+  }
+
+  if (!INTERNATIONAL_PHONE_REGEX.test(cleaned)) {
+    return null;
+  }
+
+  const digits = cleaned.startsWith("+") ? cleaned.slice(1) : cleaned;
+  return { normalized: `+${digits}`, isBangladeshi: false };
+};

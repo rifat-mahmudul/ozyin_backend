@@ -94,32 +94,58 @@ function isItemDeleted(userId: string, item: RealtimeNotification): boolean {
   return false;
 }
 
-export function markNotificationReadForUser(userId: string, id: string): void {
-  let set = readIdsByUser.get(userId);
+const MAX_TRACKED_USERS = 5000;
+const MAX_IDS_PER_USER = 200;
+
+function addBoundedId(
+  map: Map<string, Set<string>>,
+  userId: string,
+  id: string,
+): void {
+  let set = map.get(userId);
   if (!set) {
+    if (map.size >= MAX_TRACKED_USERS) {
+      const oldestKey = map.keys().next().value;
+      if (oldestKey !== undefined) map.delete(oldestKey);
+    }
     set = new Set<string>();
-    readIdsByUser.set(userId, set);
+    map.set(userId, set);
+  }
+  if (set.size >= MAX_IDS_PER_USER) {
+    const oldestId = set.values().next().value;
+    if (oldestId !== undefined) set.delete(oldestId);
   }
   set.add(id);
 }
 
+function setBoundedTimestamp(
+  map: Map<string, number>,
+  userId: string,
+  ts: number,
+): void {
+  if (!map.has(userId) && map.size >= MAX_TRACKED_USERS) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(userId, ts);
+}
+
+export function markNotificationReadForUser(userId: string, id: string): void {
+  addBoundedId(readIdsByUser, userId, id);
+}
+
 export function markAllNotificationsReadForUser(userId: string): void {
-  readAllCutoffByUser.set(userId, Date.now());
+  setBoundedTimestamp(readAllCutoffByUser, userId, Date.now());
   readIdsByUser.delete(userId);
 }
 
 export function deleteNotificationForUser(userId: string, id: string): void {
-  let deleted = deletedIdsByUser.get(userId);
-  if (!deleted) {
-    deleted = new Set<string>();
-    deletedIdsByUser.set(userId, deleted);
-  }
-  deleted.add(id);
+  addBoundedId(deletedIdsByUser, userId, id);
   readIdsByUser.get(userId)?.delete(id);
 }
 
 export function clearAllNotificationsForUser(userId: string): void {
-  clearedAllCutoffByUser.set(userId, Date.now());
+  setBoundedTimestamp(clearedAllCutoffByUser, userId, Date.now());
   deletedIdsByUser.delete(userId);
   readIdsByUser.delete(userId);
 }

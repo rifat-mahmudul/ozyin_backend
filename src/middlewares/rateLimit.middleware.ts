@@ -13,10 +13,7 @@ export const apiRateLimiter = rateLimit({
     return isRead ? 2000 : 1000;
   },
 
-  skip: (req) =>
-    req.path === "/health" ||
-    req.path === "/payments/bkash/execute" ||
-    req.path === "/payments/bkash/cancel",
+  skip: (req) => req.path === "/health",
 
   standardHeaders: "draft-8",
   legacyHeaders: false,
@@ -43,6 +40,32 @@ export const publicMutationRateLimiter = rateLimit({
     res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
       success: false,
       message: "Too many submissions from this IP. Please slow down.",
+    });
+  },
+});
+
+export const bkashPaymentRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 30 : 250,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
+      success: false,
+      message: "Too many payment attempts. Please wait a few minutes.",
+    });
+  },
+});
+
+export const couponValidateRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 25 : 250,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
+      success: false,
+      message: "Too many coupon checks. Please wait before trying again.",
     });
   },
 });

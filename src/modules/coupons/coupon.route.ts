@@ -6,6 +6,7 @@ import {
   requireCsrfIfCookieAuth,
   requireRole,
 } from "../../middlewares/auth.middleware.js";
+import { couponValidateRateLimiter } from "../../middlewares/rateLimit.middleware.js";
 import { validateRequest } from "../../middlewares/validateRequest.middleware.js";
 import {
   createCouponController,
@@ -28,6 +29,7 @@ const router = Router();
 // Customer preview
 router.post(
   "/validate",
+  couponValidateRateLimiter,
   optionalAuth,
   requireCsrfIfCookieAuth,
   validateRequest(validateCouponSchema),

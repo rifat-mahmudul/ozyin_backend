@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { UserRole } from "../../generated/prisma/client.js";
 import { requireAuth, requireRole } from "../../middlewares/auth.middleware.js";
+import { publicMutationRateLimiter } from "../../middlewares/rateLimit.middleware.js";
 import { validateRequest } from "../../middlewares/validateRequest.middleware.js";
 import {
   checkReviewEligibilityController,
@@ -38,6 +39,7 @@ router.get(
 // Verified buyer submission
 router.post(
   "/",
+  publicMutationRateLimiter,
   requireAuth,
   validateRequest(createReviewSchema),
   createVerifiedReviewController,

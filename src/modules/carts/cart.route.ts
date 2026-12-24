@@ -4,6 +4,7 @@ import {
   requireAuth,
   requireCsrfIfCookieAuth,
 } from "../../middlewares/auth.middleware.js";
+import { publicMutationRateLimiter } from "../../middlewares/rateLimit.middleware.js";
 import { validateRequest } from "../../middlewares/validateRequest.middleware.js";
 import {
   addCartItemController,
@@ -26,6 +27,7 @@ router.get("/", optionalAuth, getCartController);
 
 router.post(
   "/items",
+  publicMutationRateLimiter,
   optionalAuth,
   requireCsrfIfCookieAuth,
   validateRequest(addCartItemSchema),
@@ -33,6 +35,7 @@ router.post(
 );
 router.patch(
   "/items/:variantId",
+  publicMutationRateLimiter,
   optionalAuth,
   requireCsrfIfCookieAuth,
   validateRequest(updateCartItemSchema),
@@ -40,12 +43,19 @@ router.patch(
 );
 router.delete(
   "/items/:variantId",
+  publicMutationRateLimiter,
   optionalAuth,
   requireCsrfIfCookieAuth,
   validateRequest(cartItemParamSchema),
   removeCartItemController,
 );
-router.delete("/", optionalAuth, requireCsrfIfCookieAuth, clearCartController);
+router.delete(
+  "/",
+  publicMutationRateLimiter,
+  optionalAuth,
+  requireCsrfIfCookieAuth,
+  clearCartController,
+);
 
 router.post(
   "/merge",

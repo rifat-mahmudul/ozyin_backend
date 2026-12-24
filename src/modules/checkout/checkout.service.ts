@@ -13,6 +13,7 @@ import {
 } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
+import { normalizeBangladeshPhone } from "../../utils/phone.js";
 import { assertNotDisposableEmail } from "../../utils/disposable-email.js";
 import {
   consumeCouponInTx,
@@ -571,7 +572,11 @@ export const initiateCheckout = async (
     );
   }
 
-  const otpChannel = settings.checkoutOtpChannel;
+  const otpChannel =
+    settings.checkoutOtpChannel === OtpChannel.SMS &&
+    normalizeBangladeshPhone(customerPhone)
+      ? OtpChannel.SMS
+      : OtpChannel.EMAIL;
   const otpDestination =
     otpChannel === OtpChannel.SMS ? customerPhone : customerEmail;
   if (!otpDestination) {

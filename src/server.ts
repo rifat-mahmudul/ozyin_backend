@@ -11,6 +11,11 @@ const server = app.listen(env.PORT, () => {
   startTorExitListScheduler();
 });
 
+// Slowloris / slow-body DoS mitigation
+server.headersTimeout = 15_000;
+server.requestTimeout = 30_000;
+server.keepAliveTimeout = 65_000;
+
 let isShuttingDown = false;
 
 const gracefulShutdown = (signal: string): void => {
