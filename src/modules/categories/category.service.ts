@@ -1,5 +1,5 @@
 import { HTTP_STATUS } from "../../constants/http-status.constants.js";
-import { Prisma } from "../../generated/prisma/client.js";
+import { Prisma, ProductStatus } from "../../generated/prisma/client.js";
 import { cacheGetOrSet, cacheInvalidatePrefixes } from "../../lib/cache.js";
 import { prisma } from "../../lib/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
@@ -138,13 +138,33 @@ export const listCategories = async (
       }),
     };
 
-    const [items, total] = await Promise.all([
+    const productCountFilter = canViewInactive
+      ? true
+      : { where: { status: ProductStatus.ACTIVE } };
+
+    const [rawItems, total] = await Promise.all([
       prisma.category.findMany({
         where,
         select: {
           ...categorySelect,
+          _count: {
+            select: {
+              products: productCountFilter,
+              children: true,
+            },
+          },
           parent: {
             select: { id: true, name: true, slug: true },
+          },
+          children: {
+            where: canViewInactive ? undefined : { isActive: true },
+            select: {
+              _count: {
+                select: {
+                  products: productCountFilter,
+                },
+              },
+            },
           },
         },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -153,6 +173,20 @@ export const listCategories = async (
       }),
       prisma.category.count({ where }),
     ]);
+
+    const items = rawItems.map(({ children, ...cat }) => {
+      const childrenProducts = children.reduce(
+        (sum, child) => sum + child._count.products,
+        0,
+      );
+      return {
+        ...cat,
+        _count: {
+          ...cat._count,
+          products: cat._count.products + childrenProducts,
+        },
+      };
+    });
 
     return {
       items,
@@ -176,10 +210,20 @@ export const getCategoryByIdentifier = async (
     ...(!canViewInactive && { isActive: true }),
   };
 
+  const productCountFilter = canViewInactive
+    ? true
+    : { where: { status: ProductStatus.ACTIVE } };
+
   const category = await prisma.category.findFirst({
     where,
     select: {
       ...categorySelect,
+      _count: {
+        select: {
+          products: productCountFilter,
+          children: true,
+        },
+      },
       parent: {
         select: { id: true, name: true, slug: true },
       },
@@ -192,6 +236,11 @@ export const getCategoryByIdentifier = async (
           image: true,
           sortOrder: true,
           isActive: true,
+          _count: {
+            select: {
+              products: productCountFilter,
+            },
+          },
         },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       },
@@ -202,7 +251,18 @@ export const getCategoryByIdentifier = async (
     throw new ApiError(HTTP_STATUS.NOT_FOUND, "Category not found.");
   }
 
-  return category;
+  const childrenProducts = category.children.reduce(
+    (sum, child) => sum + child._count.products,
+    0,
+  );
+
+  return {
+    ...category,
+    _count: {
+      ...category._count,
+      products: category._count.products + childrenProducts,
+    },
+  };
 };
 
 export const updateCategory = async (
