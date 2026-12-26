@@ -192,7 +192,7 @@ export const getPersonalizedProducts = async (
 export const getProductRecommendations = async (
   identifier: string,
   viewer: CatalogViewerContext,
-  limit = 6,
+  limit = 8,
 ) => {
   const safeLimit = Math.min(12, Math.max(1, limit));
   const staff = isStaff(viewer);
@@ -250,10 +250,16 @@ export const getProductRecommendations = async (
     fbtIds = [...fbtIds, ...complementary.map((c) => c.id)];
   }
 
-  // 2. Similar products: same category -> sibling categories (same parent) -> same brand -> ranked backfill
+  // 2. Similar products: same category -> child/sibling categories (same parent) -> same brand -> ranked backfill
   const targetCategory = await prisma.category.findUnique({
     where: { id: target.categoryId },
-    select: { parentId: true },
+    select: {
+      parentId: true,
+      children: {
+        where: { isActive: true },
+        select: { id: true },
+      },
+    },
   });
 
   const similarRanked = await queryRankedProductsBySellingAlgorithm({
@@ -265,6 +271,18 @@ export const getProductRecommendations = async (
   });
 
   let similarIds = similarRanked.map((s) => s.id);
+
+  if (similarIds.length < safeLimit && (targetCategory?.children.length ?? 0) > 0) {
+    const childIds = targetCategory!.children.map((c) => c.id);
+    const childMatches = await queryRankedProductsBySellingAlgorithm({
+      staff: false,
+      limit: safeLimit - similarIds.length,
+      categoryIds: childIds,
+      excludeIds: [target.id, ...similarIds],
+      preferredBrandIds: target.brandId ? [target.brandId] : undefined,
+    });
+    similarIds = [...similarIds, ...childMatches.map((m) => m.id)];
+  }
 
   if (similarIds.length < safeLimit && targetCategory?.parentId) {
     const siblingCats = await prisma.category.findMany({
