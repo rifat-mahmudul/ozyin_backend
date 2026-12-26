@@ -10,7 +10,9 @@
     "start": "node dist/server.js",
     "db:test": "tsx src/scripts/test-database.ts",
     "seed:staff": "tsx src/scripts/seed-staff.ts",
-    "seed:demo": "tsx src/scripts/seed-demo.ts"
+    "seed:demo": "tsx src/scripts/seed-demo.ts",
+    "import:mohasagor": "tsx src/scripts/import-mohasagor.ts",
+    "sync:mohasagor": "tsx src/scripts/sync-mohasagor.ts"
   },
   "keywords": [],
   "author": "",
