@@ -121,7 +121,14 @@ const SUBCATEGORY_RULES: SubcategoryRule[] = [
   {
     name: "Smart Watch",
     slug: "smart-watch",
-    keywords: /\b(smart\s?watch|smartwatch|fitness band|watch\s?\d|amoled watch)\b/i,
+    keywords:
+      /\b(smart\s?watch|smartwatch|fitness band|amoled|bluetooth call|t800|t900|hk8|hk9|hw\d+|haylou|amazfit|colmi|kieslect|mibro|watch\s?ultra)\b/i,
+  },
+  {
+    name: "Watches",
+    slug: "watches",
+    keywords:
+      /\b(watch|watches|wristwatch|chronograph|quartz|curren|naviforce|skmei|poedagar|olevs|casio)\b/i,
   },
   {
     name: "Power & Charging",
@@ -145,7 +152,7 @@ const SUBCATEGORY_RULES: SubcategoryRule[] = [
     name: "Computer Tools",
     slug: "computer-tools",
     keywords:
-      /\b(mouse|keyboard|ssd|nvme|pendrive|flash drive|usb hub|card reader|laptop|cooling pad|mousepad|router|wifi|adapter|monitor|hdmi|vga)\b/i,
+      /\b(mouse|keyboard|ssd|nvme|pendrive|flash drive|usb hub|card reader|laptop|cooling pad|mousepad|router|wifi|monitor|hdmi|vga)\b/i,
   },
   {
     name: "Light & Lamp",
@@ -162,7 +169,7 @@ const SUBCATEGORY_RULES: SubcategoryRule[] = [
   {
     name: "Trimmer & Shaver",
     slug: "trimmer-shaver",
-    keywords: /\b(trimmer|shaver|clipper|groomer|epilator|hair dryer)\b/i,
+    keywords: /\b(trimmer|shaver|clipper|groomer|epilator|hair dryer|straightener)\b/i,
   },
   {
     name: "Mobile Accessories",
@@ -171,6 +178,24 @@ const SUBCATEGORY_RULES: SubcategoryRule[] = [
       /\b(phone holder|mobile stand|phone stand|otg|phone cooler|gaming trigger|finger sleeve|stylus|pop socket|screen protector|car mount)\b/i,
   },
 ];
+
+const CROSS_CATEGORY_TECH_KEYWORDS =
+  /\b(smart\s?watch|smartwatch|watch|watches|wristwatch|earbud|earbuds|tws|airpod|airpods|headphone|headphones|earphone|earphones|neckband|speaker|soundbar|microphone|boya|power\s?bank|powerbank|charger|adapter|type-c|usb|trimmer|shaver|clipper|hair dryer|straightener|cctv|ip camera|wifi camera|webcam|dash cam|action cam|tripod|gimbal|ring light|selfie stick|mouse|keyboard|ssd|pendrive|router|projector|table lamp|night light|desk lamp|torch|flashlight|mini fan|neck fan|rechargeable fan|humidifier|massager|bluetooth|gaming|headset|electric kettle|hair curler)\b/i;
+
+const FASHION_FALSE_POSITIVE =
+  /\b(digital print|smart casual|smart shirt|smart pant|smart polo|t-shirt|panjabi|sharee|saree|kurti|lehenga|hoodie|jacket|jeans|sneaker|shoe|sandal|hijab|abaya|burqa)\b/i;
+
+export function isTechOrWatchProduct(product: MohasagorProduct): boolean {
+  const cat = (product.category ?? "").trim().toLowerCase();
+  if (cat.includes("gadget") || cat.includes("electronic")) {
+    return true;
+  }
+  const name = product.name ?? "";
+  if (FASHION_FALSE_POSITIVE.test(name) && !/\b(watch|smart\s?watch)\b/i.test(name)) {
+    return false;
+  }
+  return CROSS_CATEGORY_TECH_KEYWORDS.test(name);
+}
 
 export function classifyGadgetSubcategory(productName: string): {
   name: string;

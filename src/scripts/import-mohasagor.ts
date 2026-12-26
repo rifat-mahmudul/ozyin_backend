@@ -11,6 +11,7 @@ import {
   classifyGadgetSubcategory,
   fetchMohasagorJson,
   getMohasagorCredentials,
+  isTechOrWatchProduct,
   MOHASAGOR_PAGE_DELAY_MS,
   MohasagorProduct,
   MohasagorProductPageResponse,
@@ -144,16 +145,22 @@ async function run() {
   );
 
   const gadgetProducts: MohasagorProduct[] = [];
+  let scannedCount = 0;
+  let skippedUnavailable = 0;
+  let skippedNonGadget = 0;
+
   const collectFromPage = (items: MohasagorProduct[]) => {
     for (const item of items) {
-      if (
-        item.category === "Gadgets & Electronics" &&
-        item.status === "active" &&
-        item.in_stock &&
-        item.available
-      ) {
-        gadgetProducts.push(item);
+      scannedCount += 1;
+      if (!isTechOrWatchProduct(item)) {
+        skippedNonGadget += 1;
+        continue;
       }
+      if (item.status !== "active" || (!item.in_stock && !item.available)) {
+        skippedUnavailable += 1;
+        continue;
+      }
+      gadgetProducts.push(item);
     }
   };
 
@@ -169,7 +176,7 @@ async function run() {
     collectFromPage(res.products ?? []);
     if (page % 5 === 0 || page === lastPage) {
       console.log(
-        `[Mohasagor Import] Scanned page ${page}/${lastPage} — collected ${gadgetProducts.length} in-stock gadgets so far.`,
+        `[Mohasagor Import] Scanned page ${page}/${lastPage} — matched ${gadgetProducts.length} active/in-stock gadgets & watches (scanned=${scannedCount}, unavailable=${skippedUnavailable}, nonGadget=${skippedNonGadget}).`,
       );
     }
   }
